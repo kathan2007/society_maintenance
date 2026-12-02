@@ -7,7 +7,16 @@ import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 
 interface UserType { name: string; flatNo: string }
-interface MaintenanceType { _id: string; amount: number; month: string; status: string; userId: UserType }
+interface MaintenanceType {
+  _id: string;
+  amount: number;
+  waterCharge?: number;
+  penalty?: number;
+  totalAmount?: number;
+  month: string;
+  status: string;
+  userId: UserType;
+}
 interface ExpenseType { _id: string; title: string; amount: number; date: string; category?: string }
 
 const Reports: React.FC = () => {
@@ -39,7 +48,7 @@ const Reports: React.FC = () => {
 
   const stdMonth = (s: string) => {
     if (!s) return "";
-    if (s.includes("-")) return s.substring(0, 7);
+    if (/^\d{4}-\d{2}/.test(s)) return s.substring(0, 7);
     const p = new Date(`${s} 1`);
     if (!isNaN(p.getTime())) return `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}`;
     return s;
@@ -93,6 +102,11 @@ const Reports: React.FC = () => {
     }
   }, [availableMonths, selectedMonth]);
 
+  const getBillTotal = (m: MaintenanceType) =>
+    m.totalAmount && m.totalAmount > 0
+      ? m.totalAmount
+      : (m.amount || 0) + (m.waterCharge || 0) + (m.penalty || 0);
+
   const getMonthlyData = () => {
     const monthlyIncome = maintenance
       .filter((m) => stdMonth(m.month) === selectedMonth && m.status === "Paid")
@@ -101,7 +115,7 @@ const Reports: React.FC = () => {
       if (!e.date) return false;
       return e.date.substring(0, 7) === selectedMonth;
     });
-    const totalIncome = monthlyIncome.reduce((s, m) => s + m.amount, 0);
+    const totalIncome = monthlyIncome.reduce((s, m) => s + getBillTotal(m), 0);
     const totalExpense = monthlyExpenses.reduce((s, e) => s + e.amount, 0);
     return { monthlyIncome, monthlyExpenses, totalIncome, totalExpense, balance: totalIncome - totalExpense };
   };
@@ -171,7 +185,7 @@ const Reports: React.FC = () => {
     const incomeRows = monthlyIncome.map((inc) => [
       inc.userId?.flatNo || "-",
       inc.userId?.name || "-",
-      `Rs. ${inc.amount.toLocaleString("en-IN")}`,
+      `Rs. ${getBillTotal(inc).toLocaleString("en-IN")}`,
     ]);
     incomeRows.push(["", "TOTAL INCOME", `Rs. ${totalIncome.toLocaleString("en-IN")}`]);
 
@@ -252,7 +266,7 @@ const Reports: React.FC = () => {
       [],
       ["INCOME"],
       ["Flat", "Resident", "Amount"],
-      ...monthlyIncome.map((m) => [m.userId?.flatNo || "-", m.userId?.name || "-", m.amount]),
+      ...monthlyIncome.map((m) => [m.userId?.flatNo || "-", m.userId?.name || "-", getBillTotal(m)]),
       ["", "TOTAL INCOME", totalIncome],
       [],
       ["EXPENSES"],
@@ -461,7 +475,7 @@ const Reports: React.FC = () => {
                       <td style={tdStyle}>{m.userId?.flatNo}</td>
                       <td style={tdStyle}>{m.userId?.name}</td>
                       <td style={{ ...tdStyle, textAlign: "right", fontWeight: "var(--weight-semibold)", color: "var(--success)" }}>
-                        ₹{m.amount.toLocaleString("en-IN")}
+                        ₹{getBillTotal(m).toLocaleString("en-IN")}
                       </td>
                     </tr>
                   ))}
