@@ -34,7 +34,7 @@ const Login: React.FC = () => {
       const userId = userObj._id || userObj.userId || userObj.id || data.userId || data.id || "unknown";
       const userRole = (userObj.role || data.role || role || "user").toLowerCase();
       const userName = userObj.name || data.name || username;
-      const flatNo = userObj.flatNo || data.flatNo || "A-101";
+      const flatNo = userObj.flatNo || data.flatNo || "";
       const category = userObj.category || data.category || "owner";
 
       const authUser: AuthUser = {
@@ -48,6 +48,7 @@ const Login: React.FC = () => {
       localStorage.setItem("token", token);
       localStorage.setItem("role", userRole);
       localStorage.setItem("name", userName);
+      localStorage.setItem("flatNo", flatNo);
       localStorage.setItem("userId", userId);
       localStorage.setItem("category", category);
 

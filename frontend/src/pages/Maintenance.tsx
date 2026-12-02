@@ -14,6 +14,7 @@ import {
   Save,
 } from "lucide-react";
 import apiClient from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import UpiQrModal from "../components/payment/UpiQrModal";
 import { formatCurrency, formatDate, generateReceiptPdf } from "../utils";
 import toast from "react-hot-toast";
@@ -32,9 +33,10 @@ const MaintenancePage: React.FC = () => {
   const [unitDrafts, setUnitDrafts] = useState<Record<string, string>>({});
   const [savingUnitId, setSavingUnitId] = useState<string | null>(null);
 
-  const role = localStorage.getItem("role");
-  const userName = localStorage.getItem("name") || "Resident";
-  const userFlatNo = localStorage.getItem("flatNo") || "A-101";
+  const { user } = useAuth();
+  const role = user?.role || localStorage.getItem("role");
+  const userName = user?.name || localStorage.getItem("name") || "Resident";
+  const userFlatNo = user?.flatNo || localStorage.getItem("flatNo") || "—";
 
   const fetchBills = async () => {
     try {

@@ -29,6 +29,7 @@ import {
 } from "chart.js";
 import { Bar, Pie } from "react-chartjs-2";
 import apiClient from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { formatCurrency, formatDate } from "../utils";
 import type { Maintenance, Complaint, Notice, Expense } from "../types";
 
@@ -43,14 +44,15 @@ ChartJS.register(
 );
 
 const Dashboard: React.FC = () => {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [bills, setBills] = useState<Maintenance[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
 
-  const userName = localStorage.getItem("name") || "Resident";
-  const userFlatNo = localStorage.getItem("flatNo") || "A-101";
+  const userName = user?.name || localStorage.getItem("name") || "Resident";
+  const userFlatNo = user?.flatNo || localStorage.getItem("flatNo") || "—";
 
   useEffect(() => {
     const loadDashboardData = async () => {

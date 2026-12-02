@@ -42,6 +42,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = useCallback(() => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    localStorage.removeItem("role");
+    localStorage.removeItem("name");
+    localStorage.removeItem("flatNo");
+    localStorage.removeItem("userId");
+    localStorage.removeItem("category");
     setToken(null);
     setUser(null);
   }, []);
