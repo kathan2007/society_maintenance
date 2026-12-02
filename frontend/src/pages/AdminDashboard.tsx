@@ -64,6 +64,7 @@ const AdminDashboard: React.FC = () => {
     penaltyAmount: 100,
     penaltyDueDay: 15,
     waterRatePerUnit: 10,
+    upiId: "",
   });
   const [updatingSettings, setUpdatingSettings] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -430,7 +431,7 @@ const AdminDashboard: React.FC = () => {
                     Bills unpaid after this day will automatically incur penalty.
                   </small>
                 </div>
-                <div className="col-12">
+                <div className="col-sm-6">
                   <label className="form-label-v3">Water Meter Rate (₹ / unit)</label>
                   <input
                     type="number"
@@ -444,6 +445,21 @@ const AdminDashboard: React.FC = () => {
                   />
                   <small style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
                     Price per water meter unit. Automatically multiplied by resident&apos;s monthly units.
+                  </small>
+                </div>
+                <div className="col-sm-6">
+                  <label className="form-label-v3">Society UPI ID (VPA)</label>
+                  <input
+                    type="text"
+                    className="form-control-v3"
+                    placeholder="e.g. yourname@okicici"
+                    value={settings.upiId || ""}
+                    onChange={(e) =>
+                      setSettings({ ...settings, upiId: e.target.value })
+                    }
+                  />
+                  <small style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
+                    Used for QR code &amp; Direct Pay UPI button. Leave blank to use server env UPI_ID.
                   </small>
                 </div>
               </div>

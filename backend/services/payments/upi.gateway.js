@@ -10,9 +10,9 @@ export default class UpiGateway extends PaymentGateway {
     super("upi");
   }
 
-  async createOrder({ amount, currency = "INR", receipt }) {
+  async createOrder({ amount, currency = "INR", receipt, upiId: customUpiId }) {
     const orderId = `upi_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
-    const upiId = process.env.UPI_ID || process.env.VPA_ID || "society@axl";
+    const upiId = customUpiId || process.env.UPI_ID || process.env.VPA_ID || "society@axl";
     const payeeName = encodeURIComponent(process.env.UPI_PAYEE_NAME || "SHREE HARI GIFT CITY");
 
     // Build locked UPI URI (am fixed, currency INR, tr tied to orderId)
@@ -24,6 +24,7 @@ export default class UpiGateway extends PaymentGateway {
       amount,
       currency: "INR",
       qrCodeUrl,
+      upiId,
     };
   }
 

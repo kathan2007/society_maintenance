@@ -10,14 +10,15 @@ export default class RazorpayGateway extends PaymentGateway {
     super("razorpay");
   }
 
-  async createOrder({ amount, currency = "INR", receipt, notes = {} }) {
+  async createOrder({ amount, currency = "INR", receipt, notes = {}, upiId: customUpiId }) {
     const isMock = !process.env.RAZORPAY_KEY_ID ||
                    process.env.RAZORPAY_KEY_ID.includes("YOUR_KEY") ||
                    process.env.RAZORPAY_KEY_ID === "rzp_test_example";
 
+    const upiId = customUpiId || process.env.UPI_ID || process.env.VPA_ID || "society@upi";
+
     if (isMock) {
       const mockId = `order_mock_${crypto.randomBytes(8).toString("hex")}`;
-      const upiId = process.env.UPI_ID || process.env.VPA_ID || "society@upi";
       const qrCodeUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent("SHREE HARI GIFT CITY")}&am=${amount}&cu=INR&tr=${mockId}`;
       return {
         orderId: mockId,
@@ -25,6 +26,7 @@ export default class RazorpayGateway extends PaymentGateway {
         amount,
         currency,
         qrCodeUrl,
+        upiId,
       };
     }
 
@@ -36,7 +38,6 @@ export default class RazorpayGateway extends PaymentGateway {
     };
 
     const rzpOrder = await razorpayInstance.orders.create(options);
-    const upiId = process.env.UPI_ID || process.env.VPA_ID || "society@upi";
     const qrCodeUrl = `upi://pay?pa=${upiId}&pn=${encodeURIComponent("SHREE HARI GIFT CITY")}&am=${amount}&cu=INR&tr=${rzpOrder.id}`;
 
     return {
@@ -45,6 +46,7 @@ export default class RazorpayGateway extends PaymentGateway {
       amount,
       currency,
       qrCodeUrl,
+      upiId,
     };
   }
 

@@ -1,6 +1,7 @@
 import registry from "./registry.js";
 import Order from "../../models/Order.js";
 import Maintenance from "../../models/Maintenance.js";
+import Settings from "../../models/Settings.js";
 import ProcessedEvent from "../../models/ProcessedEvent.js";
 import socketManager from "../../utils/socketManager.js";
 import { logAudit } from "../../models/AuditLog.js";
@@ -56,6 +57,14 @@ export class PaymentService {
       throw new Error("Invalid bill amount");
     }
 
+    // Fetch configured UPI ID (Admin DB setting overrides env var)
+    const appSettings = await Settings.findOne();
+    const configuredUpiId =
+      (appSettings?.upiId && appSettings.upiId.trim()) ||
+      process.env.UPI_ID ||
+      process.env.VPA_ID ||
+      "9898216064@axl";
+
     // 5. Idempotency: reuse existing open pending order if created recently
     const existingOrder = await Order.findOne({
       maintenanceId: maintenance._id,
@@ -63,12 +72,17 @@ export class PaymentService {
       expiresAt: { $gt: new Date() },
     });
 
-    if (existingOrder && existingOrder.amount === finalAmount) {
+    if (
+      existingOrder &&
+      existingOrder.amount === finalAmount &&
+      (!existingOrder.qrCodeUrl || existingOrder.qrCodeUrl.includes(`pa=${configuredUpiId}`))
+    ) {
       return {
         orderId: existingOrder.orderId,
         amount: existingOrder.amount,
         currency: existingOrder.currency,
         qrCodeUrl: existingOrder.qrCodeUrl,
+        upiId: configuredUpiId,
         expiresAt: existingOrder.expiresAt,
         baseAmount: maintenance.amount,
         waterUnits: maintenance.waterUnits || 0,
@@ -86,6 +100,7 @@ export class PaymentService {
       amount: finalAmount,
       currency: "INR",
       receipt,
+      upiId: configuredUpiId,
       metadata: {
         maintenanceId: maintenance._id.toString(),
         userId: userId.toString(),
@@ -124,6 +139,7 @@ export class PaymentService {
       amount: finalAmount,
       currency: orderDoc.currency,
       qrCodeUrl: orderDoc.qrCodeUrl,
+      upiId: gatewayOrder.upiId || configuredUpiId,
       expiresAt,
       baseAmount: maintenance.amount,
       waterUnits: maintenance.waterUnits || 0,

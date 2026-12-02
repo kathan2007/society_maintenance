@@ -950,6 +950,7 @@ app.get("/settings", verifyToken, async (req, res) => {
       penaltyAmount: 100,
       penaltyDueDay: 15,
       waterRatePerUnit: 10,
+      upiId: process.env.UPI_ID || process.env.VPA_ID || "",
     }));
     res.json(settings);
   } catch (err) {
@@ -959,7 +960,7 @@ app.get("/settings", verifyToken, async (req, res) => {
 
 app.put("/settings", verifyToken, requireRole("admin"), async (req, res) => {
   try {
-    const { ownerMaintenanceAmount, rentMaintenanceAmount, penaltyAmount, penaltyDueDay, waterRatePerUnit } = req.body;
+    const { ownerMaintenanceAmount, rentMaintenanceAmount, penaltyAmount, penaltyDueDay, waterRatePerUnit, upiId } = req.body;
     let settings = await Settings.findOne();
     if (!settings) {
       settings = new Settings({});
@@ -970,6 +971,7 @@ app.put("/settings", verifyToken, requireRole("admin"), async (req, res) => {
     if (penaltyAmount !== undefined) settings.penaltyAmount = Number(penaltyAmount);
     if (penaltyDueDay !== undefined) settings.penaltyDueDay = Math.min(31, Math.max(1, Number(penaltyDueDay)));
     if (waterRatePerUnit !== undefined) settings.waterRatePerUnit = Math.max(0, Number(waterRatePerUnit));
+    if (upiId !== undefined) settings.upiId = String(upiId).trim();
 
     await settings.save();
 
