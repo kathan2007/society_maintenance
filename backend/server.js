@@ -185,12 +185,17 @@ const authLimiter = rateLimit({
   message: { message: "Too many authentication attempts, please try again later." },
 });
 
+// Body parser with 10kb limit (skip webhook paths so rawJsonParser can verify signatures)
+app.use((req, res, next) => {
+  if (req.originalUrl.startsWith("/api/payment/webhook")) {
+    return next();
+  }
+  return express.json({ limit: "10kb" })(req, res, next);
+});
+app.use(express.urlencoded({ extended: true, limit: "10kb" }));
+
 // Mount modular payment routes (has its own raw parser for webhooks)
 app.use("/api/payment", paymentRoutes);
-
-// Body parser with 10kb limit (prevents denial-of-service via memory exhaustion)
-app.use(express.json({ limit: "10kb" }));
-app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
 // Healthcheck & Gateway status
 app.get("/", (req, res) => {
