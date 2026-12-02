@@ -27,6 +27,9 @@ export interface Maintenance {
   userId: string | User;
   amount: number;
   penalty: number;
+  waterUnits?: number;
+  waterRatePerUnit?: number;
+  waterCharge?: number;
   totalAmount: number;
   month: string; // YYYY-MM
   status: "Pending" | "Paid" | "Overdue";

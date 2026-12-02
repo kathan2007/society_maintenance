@@ -33,6 +33,8 @@ export interface ReceiptData {
   residentName: string;
   month: string;
   amount: number;
+  waterUnits?: number;
+  waterCharge?: number;
   penalty: number;
   totalAmount: number;
   transactionId: string;
@@ -73,6 +75,7 @@ export function generateReceiptPdf(data: ReceiptData): void {
       ["Resident Type", "RESIDENT"],
       ["Billing Month", formatMonth(data.month)],
       ["Base Amount", `INR ${(data.amount || 0).toLocaleString("en-IN")}/-`],
+      ["Water Meter Charge", `INR ${(data.waterCharge || 0).toLocaleString("en-IN")}/- (${data.waterUnits || 0} units)`],
       ["Late Penalty Applied", `INR ${(data.penalty || 0).toLocaleString("en-IN")}/-`],
       ["Total Amount Paid", `INR ${(data.totalAmount || data.amount || 0).toLocaleString("en-IN")}/-`],
       ["Payment Date", data.paidAt ? formatDate(data.paidAt) : formatDate(new Date().toISOString())],

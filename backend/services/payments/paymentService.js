@@ -48,9 +48,10 @@ export class PaymentService {
       throw new Error("This maintenance bill is already paid");
     }
 
-    // 4. Calculate exact total amount (amount + penalty)
+    // 4. Calculate exact total amount (base amount + water charge + penalty)
     const penalty = maintenance.penalty || 0;
-    const finalAmount = (maintenance.amount || 0) + penalty;
+    const waterCharge = maintenance.waterCharge || 0;
+    const finalAmount = (maintenance.amount || 0) + waterCharge + penalty;
     if (finalAmount <= 0) {
       throw new Error("Invalid bill amount");
     }
@@ -62,7 +63,7 @@ export class PaymentService {
       expiresAt: { $gt: new Date() },
     });
 
-    if (existingOrder) {
+    if (existingOrder && existingOrder.amount === finalAmount) {
       return {
         orderId: existingOrder.orderId,
         amount: existingOrder.amount,
@@ -70,6 +71,8 @@ export class PaymentService {
         qrCodeUrl: existingOrder.qrCodeUrl,
         expiresAt: existingOrder.expiresAt,
         baseAmount: maintenance.amount,
+        waterUnits: maintenance.waterUnits || 0,
+        waterCharge,
         penalty: maintenance.penalty,
         month: maintenance.month,
         gateway: existingOrder.gateway,
@@ -123,6 +126,8 @@ export class PaymentService {
       qrCodeUrl: orderDoc.qrCodeUrl,
       expiresAt,
       baseAmount: maintenance.amount,
+      waterUnits: maintenance.waterUnits || 0,
+      waterCharge,
       penalty: maintenance.penalty,
       month: maintenance.month,
       gateway: gateway.name,

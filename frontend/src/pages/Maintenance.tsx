@@ -10,6 +10,8 @@ import {
   Plus,
   RefreshCw,
   Filter,
+  Droplets,
+  Save,
 } from "lucide-react";
 import apiClient from "../api/client";
 import UpiQrModal from "../components/payment/UpiQrModal";
@@ -26,6 +28,9 @@ const MaintenancePage: React.FC = () => {
   const [showQrModal, setShowQrModal] = useState(false);
   const [generateMonth, setGenerateMonth] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [waterRatePerUnit, setWaterRatePerUnit] = useState<number>(10);
+  const [unitDrafts, setUnitDrafts] = useState<Record<string, string>>({});
+  const [savingUnitId, setSavingUnitId] = useState<string | null>(null);
 
   const role = localStorage.getItem("role");
   const userName = localStorage.getItem("name") || "Resident";
@@ -34,8 +39,24 @@ const MaintenancePage: React.FC = () => {
   const fetchBills = async () => {
     try {
       setLoading(true);
-      const res = await apiClient.get<Maintenance[]>("/maintenance");
-      setBills(res.data || []);
+      const [billsRes, settingsRes] = await Promise.allSettled([
+        apiClient.get<Maintenance[]>("/maintenance"),
+        apiClient.get("/settings"),
+      ]);
+      if (billsRes.status === "fulfilled") {
+        const list = billsRes.value.data || [];
+        setBills(list);
+        const drafts: Record<string, string> = {};
+        list.forEach((b) => {
+          drafts[b._id] = String(b.waterUnits ?? 0);
+        });
+        setUnitDrafts(drafts);
+      } else {
+        toast.error("Failed to load maintenance records");
+      }
+      if (settingsRes.status === "fulfilled" && settingsRes.value.data) {
+        setWaterRatePerUnit(settingsRes.value.data.waterRatePerUnit ?? 10);
+      }
     } catch (err) {
       toast.error("Failed to load maintenance records");
     } finally {
@@ -47,10 +68,35 @@ const MaintenancePage: React.FC = () => {
     fetchBills();
   }, []);
 
+  const getBillTotal = (b: Maintenance) =>
+    b.totalAmount && b.totalAmount > 0
+      ? b.totalAmount
+      : (b.amount || 0) + (b.waterCharge || 0) + (b.penalty || 0);
+
+  const handleSaveWaterUnits = async (bill: Maintenance) => {
+    const raw = unitDrafts[bill._id] ?? "0";
+    const units = Math.max(0, Number(raw) || 0);
+    try {
+      setSavingUnitId(bill._id);
+      const res = await apiClient.put(`/maintenance/${bill._id}/water-units`, {
+        waterUnits: units,
+      });
+      const updated: Maintenance = res.data.bill;
+      setBills((prev) => prev.map((item) => (item._id === bill._id ? updated : item)));
+      toast.success(
+        `Water units saved: ${units} × ₹${waterRatePerUnit} = ${formatCurrency(updated.waterCharge || 0)}`
+      );
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "Failed to update water units");
+    } finally {
+      setSavingUnitId(null);
+    }
+  };
+
   const handlePay = async (bill: Maintenance) => {
     try {
       toast.loading("Initiating secure payment order...", { id: "pay-order" });
-      const payAmount = bill.totalAmount || bill.amount;
+      const payAmount = getBillTotal(bill);
       const res = await apiClient.post("/api/payment/create-order", {
         maintenanceId: bill._id,
         amount: payAmount,
@@ -86,8 +132,10 @@ const MaintenancePage: React.FC = () => {
       residentName: (typeof bill.userId === "object" ? bill.userId?.name : userName) || userName,
       month: bill.month,
       amount: bill.amount,
+      waterUnits: bill.waterUnits || 0,
+      waterCharge: bill.waterCharge || 0,
       penalty: bill.penalty || 0,
-      totalAmount: bill.totalAmount || bill.amount,
+      totalAmount: getBillTotal(bill),
       transactionId: bill.transactionId || `TXN${bill._id.slice(-8)}`,
       paidAt: bill.paidAt || bill.createdAt,
     });
@@ -122,7 +170,7 @@ const MaintenancePage: React.FC = () => {
 
   const totalDues = bills
     .filter((b) => b.status === "Pending")
-    .reduce((sum, b) => sum + (b.totalAmount || b.amount || 0), 0);
+    .reduce((sum, b) => sum + getBillTotal(b), 0);
 
   return (
     <div>
@@ -251,6 +299,12 @@ const MaintenancePage: React.FC = () => {
                   {role === "admin" && <th>Resident / Unit</th>}
                   <th>Billing Month</th>
                   <th>Base Dues</th>
+                  <th>
+                    <span className="d-inline-flex align-items-center gap-1">
+                      <Droplets size={14} style={{ color: "var(--primary)" }} />
+                      Water Meter (₹{waterRatePerUnit}/u)
+                    </span>
+                  </th>
                   <th>Penalty</th>
                   <th>Total Payable</th>
                   <th>Status</th>
@@ -272,11 +326,50 @@ const MaintenancePage: React.FC = () => {
                     )}
                     <td style={{ fontWeight: 600 }}>{b.month}</td>
                     <td className="tabular-nums">{formatCurrency(b.amount)}</td>
+                    <td>
+                      {role === "admin" && b.status !== "Paid" ? (
+                        <div className="d-flex align-items-center gap-2">
+                          <input
+                            type="number"
+                            min={0}
+                            step="1"
+                            className="form-control-v3 tabular-nums"
+                            value={unitDrafts[b._id] ?? String(b.waterUnits ?? 0)}
+                            onChange={(e) =>
+                              setUnitDrafts((prev) => ({ ...prev, [b._id]: e.target.value }))
+                            }
+                            style={{ width: "76px", minHeight: "34px", padding: "4px 8px", fontSize: "var(--text-xs)" }}
+                            aria-label={`Water units for ${b.month}`}
+                          />
+                          <button
+                            type="button"
+                            className="btn-outline-gold"
+                            onClick={() => handleSaveWaterUnits(b)}
+                            disabled={savingUnitId === b._id}
+                            style={{ minHeight: "34px", padding: "0 10px", fontSize: "var(--text-xs)" }}
+                            title="Calculate & save water charge"
+                          >
+                            <Save size={13} />
+                            <span>{savingUnitId === b._id ? "..." : "Save"}</span>
+                          </button>
+                          <span className="tabular-nums" style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
+                            = {formatCurrency((Number(unitDrafts[b._id] ?? b.waterUnits ?? 0) || 0) * waterRatePerUnit)}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="tabular-nums">
+                          <span style={{ fontWeight: 600 }}>{b.waterUnits || 0} u</span>
+                          <span style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginLeft: "6px" }}>
+                            ({formatCurrency(b.waterCharge || 0)})
+                          </span>
+                        </div>
+                      )}
+                    </td>
                     <td className="tabular-nums" style={{ color: (b.penalty || 0) > 0 ? "var(--danger)" : "var(--text-muted)" }}>
                       {formatCurrency(b.penalty || 0)}
                     </td>
-                    <td className="tabular-nums" style={{ fontWeight: 600 }}>
-                      {formatCurrency(b.totalAmount || b.amount)}
+                    <td className="tabular-nums" style={{ fontWeight: 700, color: "var(--text-primary)" }}>
+                      {formatCurrency(getBillTotal(b))}
                     </td>
                     <td>
                       <span className={`badge-v3 ${b.status === "Paid" ? "badge-paid" : "badge-pending"}`}>

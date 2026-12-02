@@ -63,6 +63,7 @@ const AdminDashboard: React.FC = () => {
     rentMaintenanceAmount: 1000,
     penaltyAmount: 100,
     penaltyDueDay: 15,
+    waterRatePerUnit: 10,
   });
   const [updatingSettings, setUpdatingSettings] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -427,6 +428,22 @@ const AdminDashboard: React.FC = () => {
                   />
                   <small style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
                     Bills unpaid after this day will automatically incur penalty.
+                  </small>
+                </div>
+                <div className="col-12">
+                  <label className="form-label-v3">Water Meter Rate (₹ / unit)</label>
+                  <input
+                    type="number"
+                    className="form-control-v3"
+                    value={settings.waterRatePerUnit ?? 10}
+                    onChange={(e) =>
+                      setSettings({ ...settings, waterRatePerUnit: Number(e.target.value) })
+                    }
+                    min={0}
+                    required
+                  />
+                  <small style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
+                    Price per water meter unit. Automatically multiplied by resident&apos;s monthly units.
                   </small>
                 </div>
               </div>

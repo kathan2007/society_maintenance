@@ -10,6 +10,7 @@ import {
   CreditCard,
   QrCode,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { io } from "socket.io-client";
@@ -175,6 +176,16 @@ const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, order, onSucce
               </span>
               <strong className="tabular-nums">{formatCurrency(order.baseAmount || order.amount)}</strong>
             </div>
+            {order.waterCharge > 0 && (
+              <div>
+                <span style={{ color: "var(--primary)", display: "block", fontSize: "var(--text-xs)" }}>
+                  Water ({order.waterUnits || 0}u)
+                </span>
+                <strong className="tabular-nums" style={{ color: "var(--primary)" }}>
+                  +{formatCurrency(order.waterCharge)}
+                </strong>
+              </div>
+            )}
             {order.penalty > 0 && (
               <div>
                 <span style={{ color: "var(--danger)", display: "block", fontSize: "var(--text-xs)" }}>
@@ -267,6 +278,20 @@ const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, order, onSucce
                   includeMargin={false}
                 />
               </div>
+
+              {/* Direct Pay Button under Payment QR */}
+              {status === "pending" && (
+                <div className="mt-3">
+                  <a
+                    href={order.qrCodeUrl || `upi://pay?pa=society@upi&am=${order.amount}`}
+                    className="btn-gold w-100 d-inline-flex align-items-center justify-content-center gap-2 text-decoration-none"
+                    style={{ minHeight: "42px" }}
+                  >
+                    <Smartphone size={16} />
+                    <span>Direct Pay via UPI App</span>
+                  </a>
+                </div>
+              )}
 
               {status === "expired" ? (
                 <div className="mt-3 text-danger d-flex align-items-center justify-content-center gap-2">

@@ -36,6 +36,26 @@ const MaintenanceSchema = new mongoose.Schema(
     penalty: {
       type: Number,
       default: 0
+    },
+    waterUnits: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    waterRatePerUnit: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    waterCharge: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    totalAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
     }
   },
   { timestamps: true }

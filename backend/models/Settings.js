@@ -24,6 +24,12 @@ const SettingsSchema = new mongoose.Schema(
       min: 1,
       max: 31,
     },
+    waterRatePerUnit: {
+      type: Number,
+      required: true,
+      default: 10,
+      min: 0,
+    },
   },
   { timestamps: true }
 );

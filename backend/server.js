@@ -610,6 +610,7 @@ const applyLatePaymentPenalties = async () => {
 
       if (isOverdue && bill.penalty !== penaltyAmt) {
         bill.penalty = penaltyAmt;
+        bill.totalAmount = (bill.amount || 0) + (bill.waterCharge || 0) + penaltyAmt;
         await bill.save();
       }
     }
@@ -656,6 +657,10 @@ app.post("/maintenance/generate", verifyToken, requireRole("admin"), async (req,
         month,
         amount,
         penalty: 0,
+        waterUnits: 0,
+        waterRatePerUnit: settings.waterRatePerUnit ?? 10,
+        waterCharge: 0,
+        totalAmount: amount,
         status: "Pending",
       });
 
@@ -674,6 +679,10 @@ app.post("/maintenance/generate", verifyToken, requireRole("admin"), async (req,
           month,
           amount,
           penalty: 0,
+          waterUnits: 0,
+          waterRatePerUnit: settings.waterRatePerUnit ?? 10,
+          waterCharge: 0,
+          totalAmount: amount,
           status: "Pending",
         });
         createdCount++;
@@ -683,6 +692,32 @@ app.post("/maintenance/generate", verifyToken, requireRole("admin"), async (req,
     res.status(201).json({ success: true, message: `Generated bills for ${createdCount} residents for ${month}` });
   } catch (err) {
     res.status(500).json({ message: "Error generating maintenance bill" });
+  }
+});
+
+// Admin manual water meter units entry & auto-calculation
+app.put("/maintenance/:id/water-units", verifyToken, requireRole("admin"), async (req, res) => {
+  try {
+    const bill = await Maintenance.findById(req.params.id);
+    if (!bill) return res.status(404).json({ message: "Maintenance bill not found" });
+    if (bill.status === "Paid") {
+      return res.status(400).json({ message: "Cannot edit water units on an already paid bill" });
+    }
+
+    const units = Math.max(0, Number(req.body.waterUnits) || 0);
+    const settings = (await Settings.findOne()) || { waterRatePerUnit: 10 };
+    const rate = settings.waterRatePerUnit ?? 10;
+
+    bill.waterUnits = units;
+    bill.waterRatePerUnit = rate;
+    bill.waterCharge = units * rate;
+    bill.totalAmount = (bill.amount || 0) + bill.waterCharge + (bill.penalty || 0);
+    await bill.save();
+
+    const populated = await Maintenance.findById(bill._id).populate("userId", "name flatNo category");
+    res.json({ success: true, bill: populated });
+  } catch (err) {
+    res.status(500).json({ message: "Error updating water units" });
   }
 });
 
@@ -909,6 +944,7 @@ app.get("/settings", verifyToken, async (req, res) => {
       rentMaintenanceAmount: 1000,
       penaltyAmount: 100,
       penaltyDueDay: 15,
+      waterRatePerUnit: 10,
     }));
     res.json(settings);
   } catch (err) {
@@ -918,7 +954,7 @@ app.get("/settings", verifyToken, async (req, res) => {
 
 app.put("/settings", verifyToken, requireRole("admin"), async (req, res) => {
   try {
-    const { ownerMaintenanceAmount, rentMaintenanceAmount, penaltyAmount, penaltyDueDay } = req.body;
+    const { ownerMaintenanceAmount, rentMaintenanceAmount, penaltyAmount, penaltyDueDay, waterRatePerUnit } = req.body;
     let settings = await Settings.findOne();
     if (!settings) {
       settings = new Settings({});
@@ -928,11 +964,23 @@ app.put("/settings", verifyToken, requireRole("admin"), async (req, res) => {
     if (rentMaintenanceAmount !== undefined) settings.rentMaintenanceAmount = Number(rentMaintenanceAmount);
     if (penaltyAmount !== undefined) settings.penaltyAmount = Number(penaltyAmount);
     if (penaltyDueDay !== undefined) settings.penaltyDueDay = Math.min(31, Math.max(1, Number(penaltyDueDay)));
+    if (waterRatePerUnit !== undefined) settings.waterRatePerUnit = Math.max(0, Number(waterRatePerUnit));
 
     await settings.save();
 
     // Re-apply penalties right away with the updated rate/date
     await applyLatePaymentPenalties();
+
+    // Recalculate water charges & totals for all pending bills
+    const rate = settings.waterRatePerUnit ?? 10;
+    const pendingBills = await Maintenance.find({ status: "Pending" });
+    for (const bill of pendingBills) {
+      const units = bill.waterUnits || 0;
+      bill.waterRatePerUnit = rate;
+      bill.waterCharge = units * rate;
+      bill.totalAmount = (bill.amount || 0) + bill.waterCharge + (bill.penalty || 0);
+      await bill.save();
+    }
 
     res.json(settings);
   } catch (err) {
@@ -990,12 +1038,17 @@ cron.schedule("0 0 1 * *", async () => {
 
     for (const u of users) {
       if (!(await Maintenance.findOne({ userId: u._id, month: monthStr }))) {
+        const amt = u.category === "rent" ? s.rentMaintenanceAmount : s.ownerMaintenanceAmount;
         await Maintenance.create({
           userId: u._id,
-          amount: u.category === "rent" ? s.rentMaintenanceAmount : s.ownerMaintenanceAmount,
+          amount: amt,
           month: monthStr,
           status: "Pending",
           penalty: 0,
+          waterUnits: 0,
+          waterRatePerUnit: s.waterRatePerUnit ?? 10,
+          waterCharge: 0,
+          totalAmount: amt,
         });
       }
     }
