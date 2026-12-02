@@ -77,8 +77,12 @@ const Expenses: React.FC = () => {
       setTitle(""); setAmount(""); setCategory(""); setDescription("");
       setShowForm(false);
       fetchExpenses();
-    } catch {
-      notify("Failed to record expense", false);
+    } catch (err: any) {
+      const msg =
+        err.response?.data?.errors?.[0]?.message ||
+        err.response?.data?.message ||
+        "Failed to record expense";
+      notify(msg, false);
     } finally {
       setIsSubmitting(false);
     }
@@ -339,7 +343,15 @@ const Expenses: React.FC = () => {
                   </div>
                   <div>
                     <label style={labelStyle}>Amount (₹)</label>
-                    <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required style={inputStyle} />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+                      placeholder="0.00"
+                      required
+                      style={inputStyle}
+                    />
                   </div>
                   <div>
                     <label style={labelStyle}>Category</label>

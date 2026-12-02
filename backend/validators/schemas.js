@@ -67,8 +67,9 @@ export const NoticeCreateSchema = z
 
 export const ExpenseCreateSchema = z
   .object({
+    title: z.string().min(2, "Subject must be at least 2 characters").max(200).transform(sanitizeString),
     category: z.string().min(2).max(100).transform(sanitizeString),
-    description: z.string().min(3).max(500).transform(sanitizeString),
+    description: z.string().max(500).optional().default("").transform(sanitizeString),
     amount: z.number().positive("Amount must be greater than zero"),
     date: z.string().or(z.date()).optional(),
   })
