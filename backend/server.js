@@ -44,8 +44,8 @@ import { logAudit } from "./models/AuditLog.js";
 // Middleware
 import { verifyToken } from "./middleware/auth.js";
 import { requireRole } from "./middleware/authorize.js";
+import { validateBody } from "./middleware/validate.js";
 import {
-  validateBody,
   RegisterSchema,
   LoginSchema,
   ComplaintCreateSchema,
