@@ -1,12 +1,9 @@
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import { createRequire } from "module";
+import * as otplib from "otplib";
 import RefreshToken from "../models/RefreshToken.js";
 import User from "../models/User.js";
-
-const require = createRequire(import.meta.url);
-const otplib = require("otplib");
 
 // Common passwords blocklist (OWASP ASVS requirement)
 const COMMON_PASSWORDS = new Set([
