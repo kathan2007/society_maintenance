@@ -330,13 +330,15 @@ const MaintenancePage: React.FC = () => {
                       {role === "admin" && b.status !== "Paid" ? (
                         <div className="d-flex align-items-center gap-2">
                           <input
-                            type="number"
-                            min={0}
-                            step="1"
+                            type="text"
+                            inputMode="numeric"
                             className="form-control-v3 tabular-nums"
                             value={unitDrafts[b._id] ?? String(b.waterUnits ?? 0)}
                             onChange={(e) =>
-                              setUnitDrafts((prev) => ({ ...prev, [b._id]: e.target.value }))
+                              setUnitDrafts((prev) => ({
+                                ...prev,
+                                [b._id]: e.target.value.replace(/[^0-9]/g, ""),
+                              }))
                             }
                             style={{ width: "76px", minHeight: "34px", padding: "4px 8px", fontSize: "var(--text-xs)" }}
                             aria-label={`Water units for ${b.month}`}

@@ -58,12 +58,19 @@ const AdminDashboard: React.FC = () => {
     values: [],
   });
 
-  const [settings, setSettings] = useState({
-    ownerMaintenanceAmount: 800,
-    rentMaintenanceAmount: 1000,
-    penaltyAmount: 100,
-    penaltyDueDay: 15,
-    waterRatePerUnit: 10,
+  const [settings, setSettings] = useState<{
+    ownerMaintenanceAmount: string;
+    rentMaintenanceAmount: string;
+    penaltyAmount: string;
+    penaltyDueDay: string;
+    waterRatePerUnit: string;
+    upiId: string;
+  }>({
+    ownerMaintenanceAmount: "800",
+    rentMaintenanceAmount: "1000",
+    penaltyAmount: "100",
+    penaltyDueDay: "15",
+    waterRatePerUnit: "10",
     upiId: "",
   });
   const [updatingSettings, setUpdatingSettings] = useState(false);
@@ -89,7 +96,15 @@ const AdminDashboard: React.FC = () => {
       const expensesList = expensesRes.status === "fulfilled" ? expensesRes.value.data || [] : [];
 
       if (settingsRes.status === "fulfilled" && settingsRes.value.data) {
-        setSettings(settingsRes.value.data);
+        const s = settingsRes.value.data;
+        setSettings({
+          ownerMaintenanceAmount: String(s.ownerMaintenanceAmount ?? 800),
+          rentMaintenanceAmount: String(s.rentMaintenanceAmount ?? 1000),
+          penaltyAmount: String(s.penaltyAmount ?? 100),
+          penaltyDueDay: String(s.penaltyDueDay ?? 15),
+          waterRatePerUnit: String(s.waterRatePerUnit ?? 10),
+          upiId: s.upiId || "",
+        });
       }
 
       // Calculations
@@ -145,7 +160,14 @@ const AdminDashboard: React.FC = () => {
     e.preventDefault();
     try {
       setUpdatingSettings(true);
-      await apiClient.put("/settings", settings);
+      await apiClient.put("/settings", {
+        ownerMaintenanceAmount: Number(settings.ownerMaintenanceAmount) || 0,
+        rentMaintenanceAmount: Number(settings.rentMaintenanceAmount) || 0,
+        penaltyAmount: Number(settings.penaltyAmount) || 0,
+        penaltyDueDay: Math.min(31, Math.max(1, Number(settings.penaltyDueDay) || 15)),
+        waterRatePerUnit: Number(settings.waterRatePerUnit) || 0,
+        upiId: settings.upiId.trim(),
+      });
       toast.success("Society fee configuration updated");
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to update settings");
@@ -378,69 +400,68 @@ const AdminDashboard: React.FC = () => {
                 <div className="col-sm-6">
                   <label className="form-label-v3">Owner Monthly Fee (₹)</label>
                   <input
-                    type="number"
-                    className="form-control-v3"
+                    type="text"
+                    inputMode="numeric"
+                    className="form-control-v3 tabular-nums"
                     value={settings.ownerMaintenanceAmount}
                     onChange={(e) =>
-                      setSettings({ ...settings, ownerMaintenanceAmount: Number(e.target.value) })
+                      setSettings({ ...settings, ownerMaintenanceAmount: e.target.value.replace(/[^0-9]/g, "") })
                     }
-                    min={0}
                     required
                   />
                 </div>
                 <div className="col-sm-6">
                   <label className="form-label-v3">Tenant Monthly Fee (₹)</label>
                   <input
-                    type="number"
-                    className="form-control-v3"
+                    type="text"
+                    inputMode="numeric"
+                    className="form-control-v3 tabular-nums"
                     value={settings.rentMaintenanceAmount}
                     onChange={(e) =>
-                      setSettings({ ...settings, rentMaintenanceAmount: Number(e.target.value) })
+                      setSettings({ ...settings, rentMaintenanceAmount: e.target.value.replace(/[^0-9]/g, "") })
                     }
-                    min={0}
                     required
                   />
                 </div>
                 <div className="col-sm-6">
                   <label className="form-label-v3">Late Payment Penalty (₹ / month)</label>
                   <input
-                    type="number"
-                    className="form-control-v3"
+                    type="text"
+                    inputMode="numeric"
+                    className="form-control-v3 tabular-nums"
                     value={settings.penaltyAmount}
                     onChange={(e) =>
-                      setSettings({ ...settings, penaltyAmount: Number(e.target.value) })
+                      setSettings({ ...settings, penaltyAmount: e.target.value.replace(/[^0-9]/g, "") })
                     }
-                    min={0}
                     required
                   />
                 </div>
                 <div className="col-sm-6">
                   <label className="form-label-v3">Penalty Due Day of Month</label>
                   <input
-                    type="number"
-                    className="form-control-v3"
-                    value={settings.penaltyDueDay || 15}
+                    type="text"
+                    inputMode="numeric"
+                    className="form-control-v3 tabular-nums"
+                    value={settings.penaltyDueDay}
                     onChange={(e) =>
-                      setSettings({ ...settings, penaltyDueDay: Number(e.target.value) })
+                      setSettings({ ...settings, penaltyDueDay: e.target.value.replace(/[^0-9]/g, "") })
                     }
-                    min={1}
-                    max={31}
                     required
                   />
                   <small style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
-                    Bills unpaid after this day will automatically incur penalty.
+                    Bills unpaid after this day will automatically incur penalty (1–31).
                   </small>
                 </div>
                 <div className="col-sm-6">
                   <label className="form-label-v3">Water Meter Rate (₹ / unit)</label>
                   <input
-                    type="number"
-                    className="form-control-v3"
-                    value={settings.waterRatePerUnit ?? 10}
+                    type="text"
+                    inputMode="numeric"
+                    className="form-control-v3 tabular-nums"
+                    value={settings.waterRatePerUnit}
                     onChange={(e) =>
-                      setSettings({ ...settings, waterRatePerUnit: Number(e.target.value) })
+                      setSettings({ ...settings, waterRatePerUnit: e.target.value.replace(/[^0-9.]/g, "") })
                     }
-                    min={0}
                     required
                   />
                   <small style={{ fontSize: "var(--text-xs)", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
